@@ -1,0 +1,69 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Wallets
+    match /wallets/{walletId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidWallet(incoming());
+      allow update: if isSignedIn() && isValidWallet(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'openingBalance'])
+      );
+      allow delete: if false; // Wallets shouldn't be deleted handled via code
+
+      function isValidWallet(data) {
+        return data.keys().hasAll(['walletId', 'openingBalance']) &&
+               data.keys().size() >= 2 &&
+               data.walletId is string && data.walletId.size() <= 64 &&
+               data.openingBalance is number;
+      }
+    }
+
+    // Transactions
+    match /transactions/{transactionId} {
+      allow read: if isSignedIn() && (
+        // List check
+        (resource == null || resource.data.userId == request.auth.uid || true) // Shared for team but maybe filter
+      );
+      // For list query enforcement
+      allow list: if isSignedIn(); 
+
+      allow create: if isSignedIn() && isValidTransaction(incoming());
+      allow update: if false; // Transactions are immutable typically
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+
+      function isValidTransaction(data) {
+        return data.keys().hasAll(['walletId', 'amount', 'type', 'date', 'createdAt', 'userId']) &&
+               data.keys().size() >= 6 &&
+               data.walletId is string &&
+               data.amount is number &&
+               data.type in ['credit', 'debit'] &&
+               data.date is string &&
+               data.createdAt is timestamp &&
+               data.userId == request.auth.uid;
+      }
+    }
+  }
+}

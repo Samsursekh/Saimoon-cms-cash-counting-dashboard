@@ -1,0 +1,40 @@
+{
+  "entities": {
+    "wallet": {
+      "title": "Wallet",
+      "description": "Represents a fund management wallet ID",
+      "type": "object",
+      "properties": {
+        "walletId": { "type": "string", "description": "Unique identifier for the wallet" },
+        "openingBalance": { "type": "number", "description": "Starting balance for the wallet" },
+        "name": { "type": "string", "description": "Optional name for the wallet" }
+      },
+      "required": ["walletId", "openingBalance"]
+    },
+    "transaction": {
+      "title": "Transaction",
+      "description": "Financial transaction record",
+      "type": "object",
+      "properties": {
+        "walletId": { "type": "string", "description": "Reference to the wallet ID" },
+        "amount": { "type": "number", "description": "Transaction amount" },
+        "type": { "type": "string", "enum": ["credit", "debit"], "description": "Type of transaction" },
+        "date": { "type": "string", "format": "date", "description": "Date of transaction" },
+        "companyName": { "type": "string", "description": "Optional company name" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp when record was created" },
+        "userId": { "type": "string", "description": "User who created the transaction" }
+      },
+      "required": ["walletId", "amount", "type", "date", "createdAt", "userId"]
+    }
+  },
+  "firestore": {
+    "/wallets/{walletId}": {
+      "schema": "wallet",
+      "description": "Wallet definitions"
+    },
+    "/transactions/{transactionId}": {
+      "schema": "transaction",
+      "description": "Transaction logs"
+    }
+  }
+}
